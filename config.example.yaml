@@ -213,6 +213,13 @@ platforms:
     #   console_token: your_api_key
     #   或 api_key: your_api_key
   
+  sub2api:
+    # Sub2API admin API; account IDs come from `sub2api-admin accounts list`
+    api_url: "https://sub2api.example.com"
+    token: "your_admin_api_key"
+    account_ids: [2, 6]
+    enabled: true
+
 
 # ============================================
 # Platform Status Summary
