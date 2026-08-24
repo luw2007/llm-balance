@@ -125,10 +125,14 @@ class PlanChecker:
             'daily': 'Daily',
             'weekly': 'Weekly',
             'monthly': 'Monthly',
-            'total': 'Total'
+            'total': 'Total',
+            'gpt_5h': 'GPT 5h',
+            'gpt_7d': 'GPT 7d',
+            'claude_7d': 'Claude 7d',
         }
         
-        level_order = ['session', 'hourly', 'daily', 'weekly', 'monthly', 'total']
+        level_order = ['session', 'hourly', 'daily', 'weekly', 'monthly', 'total',
+                       'gpt_5h', 'gpt_7d', 'claude_7d']
 
         from datetime import datetime
         

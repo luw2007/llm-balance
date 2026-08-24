@@ -47,6 +47,7 @@ class PlatformRegistry:
         from .ikuncode import IKunCodeHandler
         from .yescode import YesCodeHandler
         from .codex import CodexHandler
+        from .sub2api import Sub2APIHandler
 
         self._handlers = {
             'deepseek': DeepSeekHandler,
@@ -81,6 +82,7 @@ class PlatformRegistry:
             'yescode': YesCodeHandler,
             'chatgpt': CodexHandler,
             'codex': CodexHandler,
+            'sub2api': Sub2APIHandler,
         }
         self._initialized = True
 
