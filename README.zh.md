@@ -143,7 +143,7 @@ llm-balance plan --browser=doubao
 
 > **注意**: Coding Plan 监控需要平台特定的认证：
 > - **火山引擎**: 浏览器 Cookies（登录 console.volcengine.com）
-> - **智谱 AI**: 设置 `ZHIPU_AUTH_TOKEN` 或 `ANTHROPIC_AUTH_TOKEN` 环境变量
+> - **智谱 AI**: 设置 `ZHIPU_API_KEY`（优先）、`ZHIPU_AUTH_TOKEN` 或 `ANTHROPIC_AUTH_TOKEN`。Plan 展示套餐等级、Token 5 小时/7 天窗口、MCP 月度用量及重置时间。
 > - **ChatGPT**: 读取 Codex CLI 会话生成的本地日志 `~/.codex/sessions/**/rollout-*.jsonl`（兼容 `codex` 别名）
 > - **Sub2API**: 在全局配置中启用，但 API 详情单独存放到 `~/.llm_balance/sub2api_config.yaml`。每个指定账户按套餐独立展示 5 小时与 7 天用量：
 >   ```yaml

@@ -116,10 +116,11 @@ class PlanChecker:
             'total': 'Total',
             'five_hours': '5 hours',
             'seven_days': '7 days',
+            'mcp_monthly': 'MCP month',
         }
         
         level_order = ['session', 'hourly', 'daily', 'weekly', 'monthly', 'total',
-                       'five_hours', 'seven_days']
+                       'five_hours', 'seven_days', 'mcp_monthly']
 
         from datetime import datetime
         

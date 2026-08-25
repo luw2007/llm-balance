@@ -2,6 +2,8 @@
 Zhipu AI (智谱AI) platform handler
 """
 
+import os
+from datetime import datetime
 from typing import Dict, Any, Optional, List
 from .base import BasePlatformHandler, CostInfo, PlatformTokenInfo, ModelTokenInfo, CodingPlanInfo, CodingPlanQuota
 from ..config import PlatformConfig
@@ -166,70 +168,92 @@ class ZhipuHandler(BasePlatformHandler):
         )
 
     def get_coding_plan(self) -> CodingPlanInfo:
-        """Get coding plan information from Zhipu AI"""
-        import os
-        from datetime import datetime
-        
-        auth_token = os.getenv('ZHIPU_AUTH_TOKEN') or os.getenv('ANTHROPIC_AUTH_TOKEN')
-        
+        """Get Coding Plan windows with a Coding API key."""
+        auth_token = os.getenv('ZHIPU_API_KEY') or os.getenv('ZHIPU_AUTH_TOKEN') or os.getenv('ANTHROPIC_AUTH_TOKEN')
         if not auth_token:
-            cookies = self._get_cookies(self.config.cookie_domain)
-            for cookie_name in ['bigmodel_token_production', 'token', 'session_token', 'auth_token']:
-                if cookie_name in cookies:
-                    auth_token = cookies[cookie_name]
-                    break
-        
-        if not auth_token:
-            raise NotImplementedError("Zhipu auth token required for coding plan. Set ZHIPU_AUTH_TOKEN environment variable.")
-
-        quota_api_url = "https://open.bigmodel.cn/api/monitor/usage/quota/limit"
-        headers = {
-            "Authorization": auth_token,
-            "Content-Type": "application/json",
-            "Accept-Language": "en-US,en"
-        }
+            raise NotImplementedError(
+                "Zhipu Coding Plan token required. Set ZHIPU_API_KEY, ZHIPU_AUTH_TOKEN, or ANTHROPIC_AUTH_TOKEN."
+            )
 
         response = self._make_request(
-            url=quota_api_url,
+            url="https://open.bigmodel.cn/api/monitor/usage/quota/limit",
             method='GET',
-            headers=headers
+            headers={
+                "Authorization": auth_token,
+                "Content-Type": "application/json",
+                "Accept-Language": "en-US,en"
+            }
         )
-
         if not response:
-            raise NotImplementedError("Zhipu AI coding plan API not available")
-        
-        if response.get('code') and response.get('code') != 200:
-            raise NotImplementedError(f"Zhipu AI coding plan API error: {response.get('msg', 'Unknown error')}")
+            raise ValueError("Zhipu AI Coding Plan API returned no data")
+        if response.get('success') is False or response.get('code') not in (None, 200, '200'):
+            raise ValueError(f"Zhipu AI Coding Plan API error: {response.get('msg', 'Unknown error')}")
 
-        data = response.get('data', response)
-        limits = data.get('limits', [])
-        
+        data = response.get('data')
+        if not isinstance(data, dict):
+            raise ValueError("Zhipu AI Coding Plan response has no data")
+        limits = data.get('limits')
+        if not isinstance(limits, list):
+            raise ValueError("Zhipu AI Coding Plan response has no limits")
+
         quotas = []
         for limit_data in limits:
-            limit_type = limit_data.get('type', 'unknown')
-            percent = float(limit_data.get('percentage', 0))
-            
-            if limit_type == 'TOKENS_LIMIT':
-                level = 'hourly'
-            elif limit_type == 'TIME_LIMIT':
-                level = 'monthly'
-            else:
-                level = limit_type.lower()
-            
-            quota = CodingPlanQuota(
-                level=level,
-                percent=percent,
-                reset_timestamp=-1,
-                reset_time=None
-            )
-            quotas.append(quota)
+            if not isinstance(limit_data, dict):
+                continue
+            level = self._coding_plan_level(limit_data)
+            if not level:
+                continue
+            quotas.append(self._coding_plan_quota(level, limit_data))
 
+        level_order = {'five_hours': 0, 'seven_days': 1, 'mcp_monthly': 2}
+        quotas.sort(key=lambda quota: level_order[quota.level])
+        if not quotas:
+            raise ValueError("Zhipu AI Coding Plan response has no supported limits")
+
+        plan_level = str(data.get('level') or '').strip()
+        platform = self.get_platform_name()
+        if plan_level:
+            platform += f" · {plan_level.title()}"
         return CodingPlanInfo(
-            platform=self.get_platform_name(),
+            platform=platform,
             status="Running",
             quotas=quotas,
             update_time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
             raw_data=response
+        )
+
+    def _coding_plan_level(self, limit_data: Dict[str, Any]) -> Optional[str]:
+        limit_type = str(limit_data.get('type') or '').upper()
+        unit = limit_data.get('unit')
+        if limit_type == 'TOKENS_LIMIT' and unit == 3:
+            return 'five_hours'
+        if limit_type == 'TOKENS_LIMIT' and unit == 6:
+            return 'seven_days'
+        if limit_type == 'TIME_LIMIT':
+            return 'mcp_monthly'
+        return None
+
+    def _coding_plan_quota(self, level: str, limit_data: Dict[str, Any]) -> CodingPlanQuota:
+        try:
+            percent = float(limit_data.get('percentage', 0))
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"Invalid Zhipu {level} percentage") from error
+
+        reset_timestamp = -1
+        reset_time = None
+        reset_value = limit_data.get('nextResetTime')
+        if reset_value is not None:
+            try:
+                reset_timestamp = int(float(reset_value) / 1000)
+                reset_time = datetime.fromtimestamp(reset_timestamp).strftime('%Y-%m-%d %H:%M:%S')
+            except (TypeError, ValueError, OSError) as error:
+                raise ValueError(f"Invalid Zhipu {level} reset time") from error
+
+        return CodingPlanQuota(
+            level=level,
+            percent=max(0.0, min(100.0, percent)),
+            reset_timestamp=reset_timestamp,
+            reset_time=reset_time
         )
     
     def _extract_model_tokens(self, response: Dict[str, Any]) -> List[ModelTokenInfo]:
