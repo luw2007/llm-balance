@@ -64,7 +64,7 @@ class Sub2APIPlanTest(unittest.TestCase):
         return responses
 
     @patch("llm_balance.platform_handlers.sub2api.requests.get")
-    def test_returns_one_five_and_seven_day_plan_per_configured_account(self, get):
+    def test_returns_gpt_weekly_and_claude_five_and_seven_day_plans(self, get):
         responses = self._responses()
         get.side_effect = responses
 
@@ -74,13 +74,15 @@ class Sub2APIPlanTest(unittest.TestCase):
         self.assertEqual(
             [[(quota.level, quota.percent) for quota in plan.quotas] for plan in plans],
             [
-                [("five_hours", 12.0), ("seven_days", 34.0)],
+                [("seven_days", 34.0)],
                 [("five_hours", 29.0), ("seven_days", 56.0)],
             ],
         )
         self.assertNotIn("credentials", plans[0].raw_data)
         self.assertNotIn("email", plans[0].raw_data["extra"])
         self.assertNotIn("email_address", plans[1].raw_data["extra"])
+        self.assertNotIn("codex_5h_used_percent", plans[0].raw_data["extra"])
+        self.assertNotIn("codex_5h_reset_at", plans[0].raw_data["extra"])
         expected_headers = {"Accept": "application/json", "x-api-key": "secret"}
         self.assertEqual(
             get.call_args_list,

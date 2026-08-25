@@ -114,8 +114,6 @@ class Sub2APIHandler(BasePlatformHandler):
     def _public_account_data(self, account: Dict[str, Any]) -> Dict[str, Any]:
         extra = account["extra"]
         usage_keys = (
-            "codex_5h_used_percent",
-            "codex_5h_reset_at",
             "codex_7d_used_percent",
             "codex_7d_reset_at",
             "session_window_utilization",
@@ -134,7 +132,6 @@ class Sub2APIHandler(BasePlatformHandler):
 
     def _gpt_quotas(self, extra: Dict[str, Any]) -> List[CodingPlanQuota]:
         return [
-            self._iso_quota("five_hours", "GPT 5-hour", extra.get("codex_5h_used_percent"), extra.get("codex_5h_reset_at")),
             self._iso_quota("seven_days", "GPT 7-day", extra.get("codex_7d_used_percent"), extra.get("codex_7d_reset_at")),
         ]
 
