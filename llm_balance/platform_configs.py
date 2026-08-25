@@ -53,7 +53,6 @@ class PlatformConfig:
     api_user_id: Optional[str] = None
     console_token: Optional[str] = None
     token: Optional[str] = None
-    account_ids: List[int] = field(default_factory=list)
     org_id: Optional[str] = None
     ingress_cookie: Optional[str] = None
     
@@ -138,10 +137,6 @@ class PlatformConfig:
             result['cookie_org_id_url'] = self.cookie_org_id_url
         if self.region:
             result['region'] = self.region
-        if self.token:
-            result['token'] = self.token
-        if self.account_ids:
-            result['account_ids'] = self.account_ids
             
         # Legacy compatibility
         if self.balance_path:

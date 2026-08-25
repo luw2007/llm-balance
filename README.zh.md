@@ -145,14 +145,12 @@ llm-balance plan --browser=doubao
 > - **火山引擎**: 浏览器 Cookies（登录 console.volcengine.com）
 > - **智谱 AI**: 设置 `ZHIPU_AUTH_TOKEN` 或 `ANTHROPIC_AUTH_TOKEN` 环境变量
 > - **ChatGPT**: 读取 Codex CLI 会话生成的本地日志 `~/.codex/sessions/**/rollout-*.jsonl`（兼容 `codex` 别名）
-> - **Sub2API**: 在 `~/.llm_balance/config.yaml` 中配置管理 API 和要展示的账户 ID：
+> - **Sub2API**: 在全局配置中启用，但 API 详情单独存放到 `~/.llm_balance/sub2api_config.yaml`。每个指定账户按套餐独立展示 5 小时与 7 天用量：
 >   ```yaml
->   platforms:
->     sub2api:
->       api_url: https://sub2api.example.com
->       token: your_admin_api_key
->       account_ids: [2, 6]
->       enabled: true
+>   # ~/.llm_balance/sub2api_config.yaml
+>   api_url: https://sub2api.example.com
+>   token: your_admin_api_key
+>   account_ids: [2, 6]
 >   ```
 > - **ChatGPT 审查限额**: 日志存在独立审查限额时展示 `review_session/review_weekly`；若仅有审查活动但无独立限额字段，则回退复用主限额
 

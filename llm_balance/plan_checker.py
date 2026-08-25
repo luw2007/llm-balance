@@ -24,31 +24,13 @@ class PlanChecker:
         # Thread lock for handler cache
         self._handler_lock = threading.Lock()
 
-    def _check_single_plan(self, platform_config: PlatformConfig) -> Optional[Dict[str, Any]]:
-        """Check coding plan for a single platform (thread-safe helper method)"""
+    def _check_single_plan(self, platform_config: PlatformConfig) -> List[Dict[str, Any]]:
+        """Check coding plans for a single platform (thread-safe helper method)."""
         try:
             handler = self._get_handler(platform_config)
-            try:
-                plan_info = handler.get_coding_plan()
-                return {
-                    'platform': plan_info.platform,
-                    'status': plan_info.status,
-                    'quotas': [
-                        {
-                            'level': quota.level,
-                            'percent': quota.percent,
-                            'reset_timestamp': quota.reset_timestamp,
-                            'reset_time': quota.reset_time
-                        }
-                        for quota in plan_info.quotas
-                    ],
-                    'update_time': plan_info.update_time,
-                    'raw_data': plan_info.raw_data
-                }
-            except (NotImplementedError, ValueError):
-                return None
-        except Exception:
-            return None
+            return [self._plan_to_dict(plan_info) for plan_info in handler.get_coding_plans()]
+        except (NotImplementedError, ValueError):
+            return []
 
     def check_all_plans(self, sort: str = 'name') -> List[Dict[str, Any]]:
         """Check coding plans for all enabled platforms"""
@@ -63,9 +45,8 @@ class PlanChecker:
 
             for future in as_completed(future_to_platform):
                 try:
-                    result = future.result()
-                    if result:
-                        plans.append(result)
+                    results = future.result()
+                    plans.extend(results)
                 except Exception:
                     pass
 
@@ -74,34 +55,41 @@ class PlanChecker:
         
         return plans
     
-    def check_platform_plan(self, platform_name: str) -> Optional[Dict[str, Any]]:
-        """Check coding plan for a specific platform"""
+    def check_platform_plans(self, platform_name: str) -> List[Dict[str, Any]]:
+        """Check coding plans for a specific platform."""
         platform_config = self.config_manager.get_platform(platform_name)
         if not platform_config:
             print(f"Platform {platform_name} not found in configuration")
-            return None
+            return []
 
         try:
             handler = self._get_handler(platform_config)
-            plan_info = handler.get_coding_plan()
-            return {
-                'platform': plan_info.platform,
-                'status': plan_info.status,
-                'quotas': [
-                    {
-                        'level': quota.level,
-                        'percent': quota.percent,
-                        'reset_timestamp': quota.reset_timestamp,
-                        'reset_time': quota.reset_time
-                    }
-                    for quota in plan_info.quotas
-                ],
-                'update_time': plan_info.update_time,
-                'raw_data': plan_info.raw_data
-            }
+            return [self._plan_to_dict(plan_info) for plan_info in handler.get_coding_plans()]
         except Exception as e:
             print(f"Error checking coding plan for {platform_name}: {e}")
-            return None
+            return []
+
+    def check_platform_plan(self, platform_name: str) -> Optional[Dict[str, Any]]:
+        """Check the first coding plan for a specific platform."""
+        plans = self.check_platform_plans(platform_name)
+        return plans[0] if plans else None
+
+    def _plan_to_dict(self, plan_info: CodingPlanInfo) -> Dict[str, Any]:
+        return {
+            'platform': plan_info.platform,
+            'status': plan_info.status,
+            'quotas': [
+                {
+                    'level': quota.level,
+                    'percent': quota.percent,
+                    'reset_timestamp': quota.reset_timestamp,
+                    'reset_time': quota.reset_time
+                }
+                for quota in plan_info.quotas
+            ],
+            'update_time': plan_info.update_time,
+            'raw_data': plan_info.raw_data
+        }
     
     def _get_handler(self, config: PlatformConfig) -> BasePlatformHandler:
         """Get handler instance for platform configuration (thread-safe)"""
@@ -126,13 +114,12 @@ class PlanChecker:
             'weekly': 'Weekly',
             'monthly': 'Monthly',
             'total': 'Total',
-            'gpt_5h': 'GPT 5h',
-            'gpt_7d': 'GPT 7d',
-            'claude_7d': 'Claude 7d',
+            'five_hours': '5 hours',
+            'seven_days': '7 days',
         }
         
         level_order = ['session', 'hourly', 'daily', 'weekly', 'monthly', 'total',
-                       'gpt_5h', 'gpt_7d', 'claude_7d']
+                       'five_hours', 'seven_days']
 
         from datetime import datetime
         

@@ -242,9 +242,7 @@ class LLMBalanceCLI:
 
             plans = []
             for p in platforms:
-                plan_info = checker.check_platform_plan(p)
-                if plan_info:
-                    plans.append(plan_info)
+                plans.extend(checker.check_platform_plans(p))
             
             if not plans:
                 return "No coding plan data available"

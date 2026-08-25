@@ -96,6 +96,10 @@ class BasePlatformHandler(ABC):
     def get_coding_plan(self) -> CodingPlanInfo:
         """Get coding plan information for the platform (optional)"""
         raise NotImplementedError(f"Coding plan checking not implemented for {self.get_platform_name()}")
+
+    def get_coding_plans(self) -> List[CodingPlanInfo]:
+        """Get one or more coding plans for the platform."""
+        return [self.get_coding_plan()]
     
     def _get_cookies(self, domain: str, silent: bool = True) -> Dict[str, str]:
         """Get cookies for domain using pycookiecheat
