@@ -1,10 +1,16 @@
+from pathlib import Path
+
 from setuptools import setup, find_packages
 
 setup(
     name="llm-balance",
     version="0.3.1",
     description="Check LLM platform balance and usage via API keys and browser cookies",
-    author="Your Name",
+    long_description=Path(__file__).with_name("README.md").read_text(encoding="utf-8"),
+    long_description_content_type="text/markdown",
+    author="luw2007",
+    url="https://github.com/luw2007/llm-balance",
+    license="MIT",
     packages=find_packages(),
     install_requires=[
         "fire>=0.5.0",

@@ -1,45 +1,41 @@
 # LLM Balance Checker
 
-**A unified CLI tool for monitoring costs and usage across multiple LLM platforms**
+[![CI](https://github.com/luw2007/llm-balance/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/luw2007/llm-balance/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python ≥3.8](https://img.shields.io/badge/python-%3E%3D3.8-blue.svg)](setup.py)
+[![Latest version](https://img.shields.io/github/v/tag/luw2007/llm-balance?label=version)](https://github.com/luw2007/llm-balance/tags)
 
-## Key Features
+[简体中文](README.zh.md)
 
-- **🔑 Multiple Authentication**: API Key, browser cookie, official SDK support
-- **🌐 27 Platforms Supported**: Official platforms (DeepSeek, Moonshot, Volcengine, Aliyun, Tencent, Zhipu, SiliconFlow, OpenAI, Anthropic, Google) + third-party relays (FoxCode, DuckCoding, PackyCode, 88Code, 88996, AICoding, YouAPI, CSMindAI, YesVg, Cubence, DawClaudeCode, Magic666, Jimiai) + relay platforms (OneAPI, APIProxy, FastGPT, MiniMax)
-- **💰 Real-time Balance & Spent**: Track both current balance and actual spending
-- **📊 Flexible Output**: Table, JSON, Markdown, and total-only formats
-- **💱 Multi-Currency**: Automatic conversion between CNY, USD, EUR, and more
-- **🎯 Token Monitoring**: Detailed token usage for supported platforms
-- **🛡️ Fault Tolerant**: Single platform failures won't break the entire tool
-- **⚙️ Easy Configuration**: Simple setup with environment variables
-- **🔒 Independent Configuration**: Special platforms use separate config files to avoid global pollution
-- **⚡ High Performance**: Multi-threaded concurrent checking (5 workers) for fast multi-platform queries
+Check LLM account balances, token packages, and coding plan limits from the command line.
+
+## Highlights
+
+| Command | What it shows |
+| --- | --- |
+| `llm-balance cost` | Balances and spending where available. View a table, JSON, Markdown, or a single total in your chosen currency. |
+| `llm-balance package` | Remaining and used tokens for supported packages, with expiry or reset dates where available. |
+| `llm-balance plan` | Quota windows and reset times, including local ChatGPT/Codex usage and per-account Sub2API limits. |
+| `llm-balance list` | Enabled and disabled platforms. The [registry](llm_balance/platform_handlers/registry.py) covers **32 platforms** under **33 names**: `chatgpt` and `codex` share a handler. |
 
 ## Quick Start
 
-### Installation
-
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd llm_balance
-
-# Install dependencies (includes Volcengine SDK)
-pip install -r requirements.txt
-
-# Install CLI tool
-pip install -e .
-
-# Verify installation
-llm-balance --help
-llm-balance rates
+git clone https://github.com/luw2007/llm-balance.git
+cd llm-balance
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+llm-balance rates   # Verify the install; no credentials needed
 ```
 
-### Platform Setup
+To check your first balance, set `DEEPSEEK_API_KEY` in your environment and run `llm-balance cost --platform=deepseek`. For a different provider, use the setup examples below. The regular install includes the Volcengine SDK, which can take a few minutes to build; for offline development see [Contributing](CONTRIBUTING.md#local-checks).
+
+## Platform Setup
 
 Choose the platforms you want to use and configure their authentication:
 
-#### API Key Platforms (Quick Setup)
+### API Key Platforms
 ```bash
 # DeepSeek (API Key)
 export DEEPSEEK_API_KEY="sk-your-deepseek-api-key"
@@ -51,13 +47,14 @@ export MOONSHOT_API_KEY="sk-your-moonshot-api-key"
 export SILICONFLOW_API_KEY="your-siliconflow-api-key"
 ```
 
-#### SDK Platforms (Enterprise Setup)
+### SDK Platforms
 ```bash
 # Volcengine (Official SDK)
 export VOLCENGINE_ACCESS_KEY="your-volcengine-access-key"
 export VOLCENGINE_SECRET_KEY="your-volcengine-secret-key"
 
-# Aliyun (Official SDK)
+# Aliyun (install its billing SDK separately)
+python -m pip install 'aliyun-python-sdk-bssopenapi>=2.0.0'
 export ALIYUN_ACCESS_KEY_ID="your-aliyun-access-key-id"
 export ALIYUN_ACCESS_KEY_SECRET="your-aliyun-access-key-secret"
 
@@ -65,7 +62,7 @@ export ALIYUN_ACCESS_KEY_SECRET="your-aliyun-access-key-secret"
 export TENCENT_API_KEY="your-tencent-secret-id:your-tencent-secret-key"
 ```
 
-#### Browser-based Platforms
+### Browser-based Platforms
 ```bash
 # Zhipu AI (Requires browser login)
 # 1. Login to https://open.bigmodel.cn
@@ -74,7 +71,7 @@ llm-balance set-browser chrome
 # Or override per command: llm-balance cost --browser=chrome
 ```
 
-#### Special Platforms with Independent Configuration
+### Platforms with Independent Configuration
 ```bash
 # DuckCoding (Requires independent configuration)
 # Method 1: Environment variable
@@ -96,9 +93,6 @@ llm-balance cost --platform=duckcoding
 export PACKYCODE_API_USER_ID="your_user_id"
 
 # Method 2: Separate config file
-llm-balance platform_config packycode api_user_id your_user_id
-
-# Method 3: Manual config file creation
 cat > ~/.llm_balance/packycode_config.yaml << EOF
 api_user_id: your_user_id
 EOF
@@ -121,15 +115,15 @@ EOF
 # Then login to https://api.csmindai.com and run:
 llm-balance cost --platform=csmindai
 
-# YouAPI (Requires independent configuration)
+# YourAPI (Requires independent configuration)
 # Method 1: Environment variable
-export YOUAPI_NEW_API_USER="your_user_id"
+export YOURAPI_API_USER_ID="your_user_id"
 
 # Method 2: Separate config file
 llm-balance platform_config yourapi api_user_id your_user_id
 
 # Method 3: Manual config file creation
-cat > ~/.llm_balance/youapi_config.yaml << EOF
+cat > ~/.llm_balance/yourapi_config.yaml << EOF
 api_user_id: your_user_id
 EOF
 
@@ -184,9 +178,8 @@ llm-balance cost --format=total    # Just the totals
 If you encounter issues, try these steps:
 
 ```bash
-# Check if environment variables are set
-echo $DEEPSEEK_API_KEY
-echo $VOLCENGINE_ACCESS_KEY
+# Check whether a key is set without printing it
+test -n "$DEEPSEEK_API_KEY" && echo 'DeepSeek key is set'
 
 # Test individual platform with debug output
 llm-balance cost --platform=deepseek --format=json
@@ -235,7 +228,7 @@ llm-balance cost --currency=USD     # Convert to USD
 llm-balance cost --currency=EUR     # Convert to EUR
 ```
 
-> 💡 **New Feature**: The cost command now displays both current balance and spent amount for all platforms, providing a complete financial overview of your LLM usage.
+> Volcengine and Aliyun report cloud account billing, not just LLM spending.
 
 #### Token Usage Monitoring
 ```bash
@@ -452,7 +445,7 @@ LLM_BALANCE_RATES='{"USD": 7.5, "EUR": 8.0}' llm-balance cost
 
 ## Configuration File
 
-Configuration file is located at `~/.llm_balance/platforms.yaml`, automatically created on first run:
+Global overrides are saved in `~/.llm_balance/config.yaml`. Platforms inherit their handler defaults unless you override them. For example:
 
 ```yaml
 # Global browser configuration for all cookie-based platforms
@@ -460,33 +453,16 @@ browser: chrome
 
 platforms:
   deepseek:
-    api_url: "https://api.deepseek.com/user/balance"
-    method: "GET"
-    auth_type: "bearer_token"
-    env_var: "DEEPSEEK_API_KEY"
-    balance_path: ["balance_infos", "0", "total_balance"]
-    currency_path: ["balance_infos", "0", "currency"]
     enabled: true
-    headers:
-      User-Agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
-      Accept: "application/json"
-  
   openai:
-    api_url: "https://api.openai.com/v1/organization/costs"
-    method: "GET"
-    auth_type: "bearer_token"
-    env_var: "OPENAI_ADMIN_KEY"
-    balance_path: ["data", "0", "results", "0", "amount", "value"]
-    currency_path: ["data", "0", "results", "0", "amount", "currency"]
-    enabled: true
-    params:
-      start_time: 1730419200
-      limit: 1
+    enabled: false
 ```
 
 ## Supported Platforms
 
-### 🌍 International Platforms (3)
+The tables below cover selected providers and relays. For all registered names and their enabled status, run `llm-balance list`. See [Coding Plan Usage](#coding-plan-usage) for `chatgpt` (alias `codex`) and `sub2api`.
+
+### 🌍 International Platforms
 
 | Platform | Authentication | Status | Description | Token Usage | Spent Tracking |
 |----------|----------------|--------|-------------|-------------|---------------|
@@ -494,19 +470,19 @@ platforms:
 | **Anthropic** | Admin API | ✅ | Requires ANTHROPIC_ADMIN_KEY | ❌ Not Available | ✅ Full Support |
 | **Google** | API Key | ✅ | Requires GOOGLE_API_KEY | ❌ Not Available | ✅ Full Support |
 
-### 🇨🇳 Chinese Platforms (7)
+### 🇨🇳 Chinese Platforms
 
 | Platform | Authentication | Status | Description | Token Usage | Spent Tracking |
 |----------|----------------|--------|-------------|-------------|---------------|
-| **DeepSeek** | API Key | ✅ | Requires DEEPSEEK_API_KEY | ❌ Not Available | ❌ Not Supported |
-| **Moonshot** | API Key | ✅ | Requires MOONSHOT_API_KEY | ❌ Not Available | ❌ Not Supported |
+| **DeepSeek** | API Key | ✅ | Requires DEEPSEEK_API_KEY | ❌ Not Available | With console token |
+| **Moonshot** | API Key or console token | ✅ | MOONSHOT_API_KEY for balance | With console token and org ID | Organization accounts |
 | **Volcengine** | SDK/Cookie | ✅ | Requires VOLCENGINE_ACCESS_KEY + SECRET_KEY or browser login | ✅ Full Support | ✅ Full Support |
 | **Aliyun** | Official SDK | ✅ | Requires ALIYUN_ACCESS_KEY_ID + SECRET_KEY | ❌ Not Available | ✅ Full Support |
 | **Tencent** | SDK | ✅ | Requires TENCENT_API_KEY (SecretId:SecretKey) | ❌ Not Available | ✅ Available |
 | **Zhipu** | Cookie | ✅ | Requires login to https://open.bigmodel.cn | ✅ Full Support | ✅ Full Support |
 | **SiliconFlow** | API Key | ✅ | Requires SILICONFLOW_API_KEY | ❌ Not Available | ✅ Full Support |
 
-### 🔄 Third-Party Relay Platforms (9)
+### 🔄 Third-Party Relay Platforms
 
 | Platform | Authentication | Status | Description | Token Usage | Spent Tracking | Independent Config |
 |----------|----------------|--------|-------------|-------------|---------------|-------------------|
@@ -520,14 +496,6 @@ platforms:
 | **AICoding** | Cookie | ✅ | Relay service with credits system | ✅ Full Support | ❌ Not Available | ❌ No |
 | **YourAPI** | Cookie | ✅ | Relay service with quota system | ✅ Full Support | ✅ Full Support | ✅ Yes |
 
-### 📊 Platform Status Summary
-
-**Production-Ready (17 platforms)**: All platforms listed above are fully tested and ready for production use.
-
-**Independent Configuration**: DuckCoding, 88Code, 88996, DawClaudeCode, Magic666, Jimiai, and YourAPI use separate configuration files to avoid polluting global settings.
-
-**Development Status**: Additional platforms (Azure OpenAI, Lingyi, MiniMax) are available in the `dev` branch and under active development.
-
 ### Token Usage Support
 
 Some platforms provide token usage monitoring capabilities:
@@ -537,7 +505,7 @@ Some platforms provide token usage monitoring capabilities:
 | **Volcengine** | ✅ Full Support | deepseek-r1, deepseek-v3, doubao-pro-32k, doubao-pro-128k, etc. |
 | **Zhipu AI** | ✅ Full Support | glm-4-plus, glm-4, glm-3-turbo, cogview-3, etc. |
 | **DeepSeek** | ❌ Not Available | - |
-| **Moonshot** | ❌ Not Available | - |
+| **Moonshot** | Code package usage | Requires console token and org ID |
 | **Aliyun** | ❌ Not Available | - |
 | **Tencent** | ❌ Not Available | - |
 | **SiliconFlow** | ❌ Not Available | - |
@@ -553,8 +521,8 @@ Real-time spent amount tracking across supported platforms:
 | **Zhipu AI** | ✅ Full Support | Billing API | High |
 | **Tencent Cloud** | ✅ Available | Billing API | Medium |
 | **SiliconFlow** | ✅ Full Support | Billing API | High |
-| **DeepSeek** | ❌ Not Supported | N/A | N/A |
-| **Moonshot** | ❌ Not Supported | N/A | N/A |
+| **DeepSeek** | With console token | Recharge invoices minus balance | Estimate |
+| **Moonshot** | Organization accounts | Organization API | As reported |
 
 > **Note**: Platforms marked as "Not Supported" for spent tracking will display "-" instead of a numeric value to clearly distinguish between unsupported functionality and zero spending.
 
@@ -702,7 +670,7 @@ YourAPI is a cookie-authenticated relay with simple quota-based balance and spen
 Configuration Options:
 ```bash
 # Method 1: Environment variable
-export YOURAPI_NEW_API_USER="your_user_id"
+export YOURAPI_API_USER_ID="your_user_id"
 
 # Method 2: Manual config file
 cat > ~/.llm_balance/yourapi_config.yaml << EOF
@@ -907,9 +875,8 @@ llm-balance cost --browser=chrome
 
 **Q: Invalid API Key**
 ```bash
-# Check if environment variables are set
-echo $DEEPSEEK_API_KEY
-echo $OPENAI_ADMIN_KEY
+# Check whether a key is set without printing it
+test -n "$DEEPSEEK_API_KEY" && echo 'DeepSeek key is set'
 
 # Reset environment variables
 export DEEPSEEK_API_KEY="your_valid_api_key"
@@ -925,22 +892,22 @@ curl -I https://api.deepseek.com
 ```
 
 #### Configuration File Locations
-- Main configuration: `~/.llm_balance/platforms.yaml`
-- Customizable via `LLM_BALANCE_CONFIG_FILE` environment variable
+- Main configuration: `~/.llm_balance/config.yaml`
+- Per-platform settings, where supported: `~/.llm_balance/<platform>_config.yaml`
 
 ## Security Notes
 
-- 🔒 **Local Processing**: All authentication information is processed locally, not uploaded to external servers
-- 🍪 **Cookie Reading**: Only reads necessary authentication cookies from browser, doesn't get other sensitive information
-- 🛡️ **Environment Variables**: API keys managed via environment variables, not written to configuration files
-- 🔄 **Session Nature**: Cookie authentication has时效性, requires regular platform re-login
+- The CLI runs locally and sends credentials to the configured provider. Use trusted API URLs.
+- Keep API keys, cookies, and files containing tokens private. Redact raw JSON and billing details before sharing output.
+- Browser sessions expire. If cookie authentication stops working, sign in to the platform again.
+- To report a vulnerability privately, follow [SECURITY.md](SECURITY.md).
 
 ## Development Guide
 
 ### Project Structure
 
 ```
-src/llm_balance/
+llm_balance/
 ├── __init__.py              # Package info and version
 ├── cli.py                  # CLI command interface
 ├── balance_checker.py      # Main business logic
@@ -952,6 +919,7 @@ src/llm_balance/
 ├── token_formatter.py     # Token output formatting
 └── platform_handlers/     # Platform handlers
     ├── __init__.py         # Handler factory
+    ├── registry.py        # Complete list of platform names and handlers
     ├── base.py            # Base handler class
     ├── aliyun.py          # Aliyun handler ✅
     ├── deepseek.py        # DeepSeek handler ✅
@@ -971,37 +939,17 @@ src/llm_balance/
     └── yourapi.py          # YourAPI relay handler ✅
 ```
 
-**Note**: Additional platform handlers (Azure OpenAI, Lingyi, MiniMax) are available in the `dev` branch.
-
 ### Adding New Platforms
 
-1. **Configure Platform**: Add new platform configuration in `~/.llm_balance/platforms.yaml`
-2. **Create Handler**: Inherit from `BasePlatformHandler` class, implement necessary authentication and parsing logic
-3. **Register Handler**: Add new platform in `create_handler` function in `platform_handlers/__init__.py`
-4. **Test Verification**: Test with `llm-balance cost --platform=<new_platform>`
+Define the platform defaults and supported operations in a `BasePlatformHandler` subclass. Register it in `llm_balance/platform_handlers/registry.py` and test the response parsing with mocked data.
 
-### Development Environment
+### Testing
 
-```bash
-# Install development dependencies
-pip install -e .
-
-# Run tests
-llm-balance cost --format=json
-
-# Debug specific platform
-llm-balance cost --platform=deepseek --browser=chrome
-```
+Run `python -m unittest discover -v` for the offline unit suite. The separate `python test_llm_balance.py` integration runner can query live platforms and needs local credentials. For the lightweight CI install and lint commands, see [CONTRIBUTING.md](CONTRIBUTING.md#local-checks).
 
 ## Contributing
 
-Issues and Pull Requests are welcome!
-
-1. Fork this repository
-2. Create feature branch (`git checkout -b feature/new-platform`)
-3. Commit changes (`git commit -am 'Add new platform support'`)
-4. Push to branch (`git push origin feature/new-platform`)
-5. Create Pull Request
+See the [contribution guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request. Release notes and unreleased changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

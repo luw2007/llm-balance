@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- `llm-balance plan` now reads Sub2API usage over HTTP using `~/.llm_balance/sub2api_config.yaml`, without a helper script. Each configured account gets its own row: weekly usage for GPT/Codex (the 5-hour quota is disabled), and both 5-hour and 7-day usage for Claude.
+- Fixed Zhipu Coding Plan parsing and labels for the 5-hour, 7-day, and monthly MCP windows and their reset times.
+- Added Python 3.11–3.13 CI for compilation, critical lint, offline unit tests, and a CLI smoke check.
+- Updated package metadata and the quick start; added contribution, conduct, and security policies plus GitHub issue and pull request templates.
+
 ## [0.3.1] - 2026-03-06
 
 ### Added
